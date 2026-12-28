@@ -35,6 +35,65 @@ export const formatFullDate = (timezone, now = new Date()) => {
   }).format(now);
 };
 
+export const formatDateShort = (value, timezone) => {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: safeTimezone(timezone),
+  }).format(date);
+};
+
+export const formatDateTime = (value, timezone) => {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: safeTimezone(timezone),
+  }).format(date);
+};
+
+export const toDateKeyInTz = (value, timezone) => {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: safeTimezone(timezone),
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date);
+  const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+  return `${map.year}-${map.month}-${map.day}`;
+};
+
+export const getTodayDateInput = (timezone) => toDateKeyInTz(new Date(), timezone);
+
+export const toDateTimeLocalInput = (value) => {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
+    date.getHours()
+  )}:${pad(date.getMinutes())}`;
+};
+
+export const isTaskOverdueInTz = (task, timezone) => {
+  if (!task?.dueDate || task.status === 'completed') return false;
+  const dueKey = toDateKeyInTz(task.dueDate, timezone);
+  const todayKey = getTodayDateInput(timezone);
+  return Boolean(dueKey && todayKey && dueKey < todayKey);
+};
+
 export const getInitials = (name) => {
   if (!name || typeof name !== 'string') return 'U';
   const parts = name

@@ -1,29 +1,41 @@
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import {
-  Activity,
   AlertCircle,
   ArrowRight,
   Bell,
   BookOpen,
   CalendarClock,
   CheckCircle2,
+  Circle,
   Clock,
   Database,
-  Info,
   ListTodo,
   Mic,
   Plus,
   RefreshCw,
   Server,
 } from 'lucide-react';
+import { Badge, MOOD_META, PRIORITY_META } from '../components/ui/Badge.jsx';
 import { Card, CardBody, CardHeader } from '../components/ui/Card.jsx';
 import { EmptyState } from '../components/ui/EmptyState.jsx';
 import { StatCard } from '../components/ui/StatCard.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
-import { formatFullDate, getFirstName, getGreeting } from '../utils/date.js';
+import { useToast } from '../context/ToastContext.jsx';
+import { extractApiError } from '../services/api.js';
+import { getDashboardOverview } from '../services/dashboard.service.js';
+import { updateTaskStatus } from '../services/task.service.js';
+import {
+  formatDateShort,
+  formatDateTime,
+  formatFullDate,
+  getFirstName,
+  getGreeting,
+} from '../utils/date.js';
 
 export function DashboardPage() {
   const { user } = useAuth();
+  const toast = useToast();
   const outlet = useOutletContext() || {};
   const apiHealth = outlet.apiHealth || {
     loading: false,
@@ -39,32 +51,52 @@ export function DashboardPage() {
   const formattedDate = formatFullDate(timezone);
   const firstName = getFirstName(user?.name);
 
+  const [overview, setOverview] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [togglingId, setTogglingId] = useState(null);
+
+  const loadOverview = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const data = await getDashboardOverview();
+      setOverview(data);
+    } catch (err) {
+      setError(extractApiError(err, 'Unable to load dashboard overview.'));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadOverview();
+  }, [loadOverview]);
+
+  const handleToggleTask = async (task) => {
+    const nextStatus = task.status === 'completed' ? 'pending' : 'completed';
+    setTogglingId(task.id);
+    try {
+      await updateTaskStatus(task.id, nextStatus);
+      toast.success(nextStatus === 'completed' ? 'Task completed.' : 'Task reopened.');
+      await loadOverview();
+    } catch (err) {
+      toast.error(extractApiError(err, 'Could not update task status.'));
+    } finally {
+      setTogglingId(null);
+    }
+  };
+
+  const taskStats = overview?.stats?.tasks;
+  const todaysTasks = overview?.todaysTasks || [];
+  const upcomingReminders = overview?.upcomingReminders || [];
+  const recentJournals = overview?.recentJournalEntries || [];
+
   const quickActions = [
-    {
-      label: 'Voice Assistant',
-      to: '/app/voice',
-      icon: Mic,
-      primary: true,
-      note: 'Phase 5',
-    },
-    {
-      label: 'New Task',
-      to: '/app/tasks',
-      icon: Plus,
-      note: 'Phase 4',
-    },
-    {
-      label: 'New Journal Entry',
-      to: '/app/journal',
-      icon: BookOpen,
-      note: 'Phase 4',
-    },
-    {
-      label: 'Set Reminder',
-      to: '/app/reminders',
-      icon: Bell,
-      note: 'Phase 4',
-    },
+    { label: 'Voice Assistant', to: '/app/voice', icon: Mic, primary: true },
+    { label: 'Tasks', to: '/app/tasks', icon: Plus },
+    { label: 'Journal', to: '/app/journal', icon: BookOpen },
+    { label: 'Reminders', to: '/app/reminders', icon: Bell },
   ];
 
   return (
@@ -79,11 +111,10 @@ export function DashboardPage() {
             {greeting}, {firstName}
           </h1>
           <p className="mt-1 text-sm text-zinc-500">
-            Your workspace overview — ready for live task, reminder, and journal sync.
+            Live overview of your tasks, upcoming reminders, and recent reflections.
           </p>
         </div>
 
-        {/* Quick actions */}
         <div className="flex flex-wrap items-center gap-2">
           {quickActions.map((action) => {
             const Icon = action.icon;
@@ -105,43 +136,64 @@ export function DashboardPage() {
         </div>
       </div>
 
-      {/* Honest status notice */}
-      <div className="flex items-start gap-2.5 rounded-xl border border-indigo-200/70 bg-indigo-50/60 px-4 py-3 text-xs leading-relaxed text-indigo-900">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" />
-        <p>
-          <span className="font-semibold">Awaiting Phase 4 integration:</span> Task, reminder, and
-          journal backend endpoints are not connected yet. Metrics below display{' '}
-          <span className="font-mono">—</span> instead of placeholder or fabricated numbers.
-        </p>
-      </div>
+      {error && (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700"
+        >
+          <span className="flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            {error}
+          </span>
+          <button type="button" onClick={loadOverview} className="font-medium underline">
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* Overview metric cards */}
       <section aria-label="Productivity overview" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="Total tasks"
-          value="—"
-          note="Awaiting Phase 4 tasks API"
+          value={loading ? '…' : (taskStats?.total ?? 0)}
+          note={
+            loading
+              ? 'Loading from MongoDB...'
+              : `${taskStats?.dueToday ?? 0} scheduled today`
+          }
           icon={ListTodo}
           tone="indigo"
         />
         <StatCard
           label="Completed"
-          value="—"
-          note="Awaiting Phase 4 tasks API"
+          value={loading ? '…' : (taskStats?.completed ?? 0)}
+          note={
+            loading
+              ? 'Loading from MongoDB...'
+              : `${overview?.stats?.journalEntries ?? 0} journal entries logged`
+          }
           icon={CheckCircle2}
           tone="emerald"
         />
         <StatCard
           label="Pending"
-          value="—"
-          note="Awaiting Phase 4 tasks API"
+          value={loading ? '…' : (taskStats?.pending ?? 0)}
+          note={
+            loading
+              ? 'Loading from MongoDB...'
+              : `${taskStats?.inProgress ?? 0} in progress`
+          }
           icon={Clock}
           tone="amber"
         />
         <StatCard
           label="Overdue"
-          value="—"
-          note="Awaiting Phase 4 tasks API"
+          value={loading ? '…' : (taskStats?.overdue ?? 0)}
+          note={
+            loading
+              ? 'Loading from MongoDB...'
+              : `${overview?.stats?.overdueReminders ?? 0} overdue reminders`
+          }
           icon={AlertCircle}
           tone="rose"
         />
@@ -153,38 +205,88 @@ export function DashboardPage() {
         <Card className="lg:col-span-2">
           <CardHeader
             title="Today's Schedule"
-            description="Tasks and deadlines scheduled for today"
+            description="Tasks due today in your timezone"
             action={
               <Link
                 to="/app/tasks"
                 className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 transition hover:text-indigo-700"
               >
-                View tasks
+                View all
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             }
           />
-          <EmptyState
-            icon={CalendarClock}
-            title="No tasks scheduled yet"
-            description="Once Phase 4 task management is enabled, tasks due today will appear here in chronological order based on your timezone."
-            action={
-              <Link
-                to="/app/tasks"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 shadow-xs transition hover:bg-zinc-50"
-              >
-                Preview Tasks module
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            }
-          />
+          {loading ? (
+            <div className="space-y-3 p-5">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="h-10 animate-pulse rounded-lg bg-zinc-100" />
+              ))}
+            </div>
+          ) : todaysTasks.length === 0 ? (
+            <EmptyState
+              icon={CalendarClock}
+              title="Nothing due today"
+              description="Tasks assigned to today's date will show up here for quick completion."
+              action={
+                <Link
+                  to="/app/tasks"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 shadow-xs transition hover:bg-zinc-50"
+                >
+                  Open Tasks
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              }
+            />
+          ) : (
+            <ul className="divide-y divide-zinc-100">
+              {todaysTasks.map((task) => {
+                const completed = task.status === 'completed';
+                const priority = PRIORITY_META[task.priority] || PRIORITY_META.medium;
+                return (
+                  <li
+                    key={task.id}
+                    className="flex items-center justify-between gap-3 px-5 py-3 transition hover:bg-zinc-50/70"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleTask(task)}
+                        disabled={togglingId === task.id}
+                        aria-label={completed ? `Reopen ${task.title}` : `Complete ${task.title}`}
+                        className="shrink-0 text-zinc-300 transition hover:text-indigo-600 disabled:opacity-50"
+                      >
+                        {completed ? (
+                          <CheckCircle2 className="h-4.5 w-4.5 text-emerald-600" />
+                        ) : (
+                          <Circle className="h-4.5 w-4.5" />
+                        )}
+                      </button>
+                      <div className="min-w-0">
+                        <p
+                          className={`truncate text-sm font-medium ${
+                            completed ? 'text-zinc-400 line-through' : 'text-zinc-900'
+                          }`}
+                        >
+                          {task.title}
+                        </p>
+                        {task.dueTime && (
+                          <p className="text-[11px] text-zinc-500">Due at {task.dueTime}</p>
+                        )}
+                      </div>
+                    </div>
+                    <Badge label={priority.label} className={priority.className} />
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </Card>
 
         {/* Upcoming reminders */}
         <Card>
           <CardHeader
             title="Upcoming Reminders"
-            description="Scheduled notifications"
+            description={`${overview?.stats?.upcomingReminders ?? 0} pending ahead`}
             action={
               <Link
                 to="/app/reminders"
@@ -195,21 +297,41 @@ export function DashboardPage() {
               </Link>
             }
           />
-          <EmptyState
-            icon={Bell}
-            title="No upcoming reminders"
-            description="Reminders created manually or by voice command will show here starting in Phase 4."
-            compact
-          />
+          {loading ? (
+            <div className="space-y-3 p-5">
+              {[1, 2].map((i) => (
+                <div key={i} className="h-12 animate-pulse rounded-lg bg-zinc-100" />
+              ))}
+            </div>
+          ) : upcomingReminders.length === 0 ? (
+            <EmptyState
+              icon={Bell}
+              title="No upcoming reminders"
+              description="Schedule reminders to keep track of key follow-ups."
+              compact
+            />
+          ) : (
+            <ul className="divide-y divide-zinc-100">
+              {upcomingReminders.map((reminder) => (
+                <li key={reminder.id} className="px-5 py-3">
+                  <p className="truncate text-sm font-medium text-zinc-900">{reminder.title}</p>
+                  <p className="mt-0.5 flex items-center gap-1 text-[11px] text-zinc-500">
+                    <Clock className="h-3 w-3" />
+                    {formatDateTime(reminder.scheduledAt, reminder.timezone || timezone)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
         </Card>
       </section>
 
-      {/* Lower grid: Recent activity & live system health */}
+      {/* Lower grid: Recent journal entries & System status */}
       <section className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader
-            title="Recent Activity"
-            description="Latest updates across your tasks and journal entries"
+            title="Recent Journal Entries"
+            description="Your latest private reflections"
             action={
               <Link
                 to="/app/journal"
@@ -220,12 +342,38 @@ export function DashboardPage() {
               </Link>
             }
           />
-          <EmptyState
-            icon={Activity}
-            title="Your activity timeline is empty"
-            description="Once you start creating tasks and journal entries in Phase 4, your recent updates will be listed here."
-            compact
-          />
+          {loading ? (
+            <div className="space-y-3 p-5">
+              {[1, 2].map((i) => (
+                <div key={i} className="h-14 animate-pulse rounded-lg bg-zinc-100" />
+              ))}
+            </div>
+          ) : recentJournals.length === 0 ? (
+            <EmptyState
+              icon={BookOpen}
+              title="No journal entries yet"
+              description="Capture ideas, progress, and daily thoughts in your private journal."
+              compact
+            />
+          ) : (
+            <ul className="divide-y divide-zinc-100">
+              {recentJournals.map((entry) => {
+                const moodMeta = entry.mood ? MOOD_META[entry.mood] : null;
+                return (
+                  <li key={entry.id} className="px-5 py-3.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="truncate text-sm font-medium text-zinc-900">{entry.title}</p>
+                      {moodMeta && <Badge label={moodMeta.label} className={moodMeta.className} />}
+                    </div>
+                    <p className="mt-0.5 line-clamp-1 text-xs text-zinc-500">{entry.content}</p>
+                    <p className="mt-1 text-[11px] text-zinc-400">
+                      {formatDateShort(entry.entryDate, timezone)}
+                    </p>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </Card>
 
         <Card>

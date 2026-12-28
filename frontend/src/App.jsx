@@ -79,7 +79,7 @@ function SystemHome() {
             </div>
             <div>
               <p className="text-sm font-semibold tracking-tight text-zinc-900">Voiceflow AI</p>
-              <p className="text-xs text-zinc-500">Phase 3 &middot; App Shell &amp; Dashboard</p>
+              <p className="text-xs text-zinc-500">Phase 4 &middot; Tasks, Journal &amp; Reminders</p>
             </div>
           </div>
 
@@ -211,7 +211,7 @@ function SystemHome() {
               { label: 'Phase 1: Monorepo, Express API & health check', done: true },
               { label: 'Phase 2: JWT authentication & user isolation', done: true },
               { label: 'Phase 3: App shell, dashboard & UI system', done: true },
-              { label: 'Phase 4: Tasks, journals & reminders CRUD', done: false },
+              { label: 'Phase 4: Tasks, journals & reminders CRUD', done: true },
               { label: 'Phase 5: Whisper STT & LLM intent extraction', done: false },
               { label: 'Phase 6: Embeddings & semantic search', done: false },
             ].map((item) => (
