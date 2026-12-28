@@ -1,6 +1,27 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
-import { Activity, CheckCircle2, Database, Mic, RefreshCw, Server, XCircle } from 'lucide-react';
+import { Link, Navigate, Route, Routes } from 'react-router-dom';
+import {
+  Activity,
+  ArrowRight,
+  CheckCircle2,
+  Database,
+  Mic,
+  RefreshCw,
+  Server,
+  XCircle,
+} from 'lucide-react';
+import { ProtectedRoute } from './components/ProtectedRoute.jsx';
+import { PublicOnlyRoute } from './components/PublicOnlyRoute.jsx';
+import { useAuth } from './context/AuthContext.jsx';
+import { AppLayout } from './layouts/AppLayout.jsx';
+import { DashboardPage } from './pages/DashboardPage.jsx';
+import { JournalPage } from './pages/JournalPage.jsx';
+import { LoginPage } from './pages/LoginPage.jsx';
+import { RegisterPage } from './pages/RegisterPage.jsx';
+import { RemindersPage } from './pages/RemindersPage.jsx';
+import { SettingsPage } from './pages/SettingsPage.jsx';
+import { TasksPage } from './pages/TasksPage.jsx';
+import { VoiceAssistantPage } from './pages/VoiceAssistantPage.jsx';
 import { fetchHealth } from './services/api.js';
 
 function StatusBadge({ ok, label }) {
@@ -18,7 +39,8 @@ function StatusBadge({ ok, label }) {
   );
 }
 
-function PhaseOneHome() {
+function SystemHome() {
+  const { isAuthenticated, user } = useAuth();
   const [state, setState] = useState({
     loading: true,
     error: null,
@@ -50,42 +72,67 @@ function PhaseOneHome() {
   return (
     <div className="min-h-screen bg-zinc-50 text-zinc-900">
       <header className="border-b border-zinc-200 bg-white">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-6 py-4">
+        <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-4 sm:px-6">
           <div className="flex items-center gap-2.5">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-sm">
               <Mic className="h-4 w-4" />
             </div>
             <div>
               <p className="text-sm font-semibold tracking-tight text-zinc-900">Voiceflow AI</p>
-              <p className="text-xs text-zinc-500">Phase 1 &middot; Foundation</p>
+              <p className="text-xs text-zinc-500">Phase 3 &middot; App Shell &amp; Dashboard</p>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={checkApi}
-            disabled={state.loading}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 shadow-xs transition hover:bg-zinc-50 disabled:opacity-50"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${state.loading ? 'animate-spin' : ''}`} />
-            Recheck API
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={checkApi}
+              disabled={state.loading}
+              className="hidden items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 shadow-xs transition hover:bg-zinc-50 disabled:opacity-50 sm:inline-flex"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${state.loading ? 'animate-spin' : ''}`} />
+              Recheck
+            </button>
+            {isAuthenticated ? (
+              <Link
+                to="/app"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white shadow-xs transition hover:bg-indigo-700"
+              >
+                Dashboard ({user?.name?.split(' ')[0]})
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  className="rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100"
+                >
+                  Sign in
+                </Link>
+                <Link
+                  to="/register"
+                  className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white shadow-xs transition hover:bg-indigo-700"
+                >
+                  Get started
+                </Link>
+              </>
+            )}
+          </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-4xl px-6 py-12">
+      <main className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
         <div className="mb-8">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700 ring-1 ring-inset ring-indigo-200">
             <Activity className="h-3 w-3" />
-            System Foundation Check
+            Live System Check
           </span>
           <h1 className="mt-4 text-3xl font-semibold tracking-tight text-zinc-900">
             Voice-driven task management &amp; journaling
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-zinc-600">
-            This Phase 1 shell verifies live communication between the React frontend and the
-            Express REST API. Authentication, task management, journaling, AI voice processing, and
-            semantic search follow in subsequent phases.
+            Sign in or create an account to explore the responsive Voiceflow AI app shell,
+            dashboard overview, navigation modules, and account settings.
           </p>
         </div>
 
@@ -147,9 +194,9 @@ function PhaseOneHome() {
 
             <p className="mt-4 text-xs leading-relaxed text-zinc-600">
               {dbConnected
-                ? 'MongoDB Atlas is connected and ready for Phase 2 models.'
+                ? 'MongoDB Atlas is connected and serving authenticated sessions.'
                 : dbState === 'unconfigured'
-                  ? 'MONGODB_URI is not set in backend/.env yet. Add your MongoDB Atlas connection string before starting Phase 2.'
+                  ? 'MONGODB_URI is not set in backend/.env. Add it to enable authentication and persistence.'
                   : state.error
                     ? 'Cannot determine database state while the backend is unreachable.'
                     : `Current Mongoose connection state: ${dbState}.`}
@@ -162,8 +209,8 @@ function PhaseOneHome() {
           <ul className="mt-3 grid gap-2 text-xs text-zinc-600 sm:grid-cols-2">
             {[
               { label: 'Phase 1: Monorepo, Express API & health check', done: true },
-              { label: 'Phase 2: JWT authentication & user isolation', done: false },
-              { label: 'Phase 3: App shell, dashboard & UI system', done: false },
+              { label: 'Phase 2: JWT authentication & user isolation', done: true },
+              { label: 'Phase 3: App shell, dashboard & UI system', done: true },
               { label: 'Phase 4: Tasks, journals & reminders CRUD', done: false },
               { label: 'Phase 5: Whisper STT & LLM intent extraction', done: false },
               { label: 'Phase 6: Embeddings & semantic search', done: false },
@@ -174,7 +221,7 @@ function PhaseOneHome() {
                     item.done ? 'text-emerald-600' : 'text-zinc-300'
                   }`}
                 />
-                <span className={item.done ? 'text-zinc-900 font-medium' : 'text-zinc-500'}>
+                <span className={item.done ? 'font-medium text-zinc-900' : 'text-zinc-500'}>
                   {item.label}
                 </span>
               </li>
@@ -189,7 +236,38 @@ function PhaseOneHome() {
 export default function App() {
   return (
     <Routes>
-      <Route path="/" element={<PhaseOneHome />} />
+      <Route path="/" element={<SystemHome />} />
+      <Route
+        path="/login"
+        element={
+          <PublicOnlyRoute>
+            <LoginPage />
+          </PublicOnlyRoute>
+        }
+      />
+      <Route
+        path="/register"
+        element={
+          <PublicOnlyRoute>
+            <RegisterPage />
+          </PublicOnlyRoute>
+        }
+      />
+      <Route
+        path="/app"
+        element={
+          <ProtectedRoute>
+            <AppLayout />
+          </ProtectedRoute>
+        }
+      >
+        <Route index element={<DashboardPage />} />
+        <Route path="tasks" element={<TasksPage />} />
+        <Route path="journal" element={<JournalPage />} />
+        <Route path="reminders" element={<RemindersPage />} />
+        <Route path="voice" element={<VoiceAssistantPage />} />
+        <Route path="settings" element={<SettingsPage />} />
+      </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

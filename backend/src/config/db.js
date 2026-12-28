@@ -9,6 +9,34 @@ const READY_STATES = {
 };
 
 let lastError = null;
+let listenersAttached = false;
+
+const attachConnectionListeners = () => {
+  if (listenersAttached) return;
+  listenersAttached = true;
+
+  mongoose.connection.on('connected', () => {
+    lastError = null;
+    console.log('[db] Connected to MongoDB.');
+  });
+
+  mongoose.connection.on('reconnected', () => {
+    lastError = null;
+    console.log('[db] Reconnected to MongoDB.');
+  });
+
+  mongoose.connection.on('disconnected', () => {
+    console.warn('[db] MongoDB disconnected.');
+  });
+
+  mongoose.connection.on('error', (error) => {
+    // Store only the high-level error message (never the connection URI).
+    lastError = error.name || 'DatabaseError';
+    console.error('[db] MongoDB error:', error.message);
+  });
+};
+
+export const isDatabaseConnected = () => mongoose.connection.readyState === 1;
 
 export const getDatabaseStatus = () => {
   if (!env.mongodbUri) {
@@ -25,37 +53,24 @@ export const getDatabaseStatus = () => {
   };
 };
 
-export const connectDatabase = async () => {
-  if (!env.mongodbUri) {
+export const connectDatabase = async (uri = env.mongodbUri) => {
+  if (!uri) {
     console.warn(
-      '[db] MONGODB_URI is not set. Starting without a database connection. Set it in backend/.env to enable persistence.'
+      '[db] MONGODB_URI is not set. Starting without a database connection. Database-dependent endpoints will return 503 until configured.'
     );
     return false;
   }
 
   mongoose.set('strictQuery', true);
-
-  mongoose.connection.on('connected', () => {
-    lastError = null;
-    console.log('[db] Connected to MongoDB.');
-  });
-
-  mongoose.connection.on('disconnected', () => {
-    console.warn('[db] MongoDB disconnected.');
-  });
-
-  mongoose.connection.on('error', (error) => {
-    lastError = error.message;
-    console.error('[db] MongoDB error:', error.message);
-  });
+  attachConnectionListeners();
 
   try {
-    await mongoose.connect(env.mongodbUri, {
+    await mongoose.connect(uri, {
       serverSelectionTimeoutMS: 5000,
     });
     return true;
   } catch (error) {
-    lastError = error.message;
+    lastError = error.name || 'ConnectionError';
     console.error('[db] Failed to connect to MongoDB:', error.message);
     return false;
   }
