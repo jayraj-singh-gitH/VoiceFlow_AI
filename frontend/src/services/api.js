@@ -1,0 +1,16 @@
+import axios from 'axios';
+
+const baseURL = import.meta.env.VITE_API_BASE_URL || '/api';
+
+export const api = axios.create({
+  baseURL,
+  timeout: 15000,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+export const fetchHealth = async () => {
+  const response = await api.get('/health');
+  return response.data;
+};
