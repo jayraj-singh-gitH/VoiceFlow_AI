@@ -39,10 +39,10 @@ export const PRIMARY_NAV_ITEMS = [
   },
   {
     id: 'voice',
-    label: 'Voice Assistant',
+    label: 'Voiceflow AI',
     to: '/app/voice',
     icon: Mic,
-    badge: 'P5',
+    badge: 'MVP',
   },
 ];
 

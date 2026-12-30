@@ -49,6 +49,8 @@ export function TaskFormModal({ open, onClose, onSubmit, initialTask, timezone }
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (submitting) return;
+
     setFormError('');
     setFieldErrors({});
 
@@ -82,6 +84,13 @@ export function TaskFormModal({ open, onClose, onSubmit, initialTask, timezone }
     }
   };
 
+  const inputClass = (hasError) =>
+    `block h-9 w-full rounded-lg border bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 transition focus:outline-none focus:ring-2 dark:bg-[#0d1526] dark:text-slate-100 dark:placeholder:text-slate-500 ${
+      hasError
+        ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/20 dark:border-rose-500/60'
+        : 'border-slate-300 focus:border-indigo-500 focus:ring-indigo-500/20 dark:border-slate-700 dark:focus:border-indigo-400 dark:focus:ring-indigo-400/20'
+    }`;
+
   return (
     <Modal
       open={open}
@@ -97,7 +106,7 @@ export function TaskFormModal({ open, onClose, onSubmit, initialTask, timezone }
         {formError && (
           <div
             role="alert"
-            className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700"
+            className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
           >
             <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <span>{formError}</span>
@@ -105,7 +114,10 @@ export function TaskFormModal({ open, onClose, onSubmit, initialTask, timezone }
         )}
 
         <div>
-          <label htmlFor="task-title" className="mb-1 block text-xs font-medium text-zinc-700">
+          <label
+            htmlFor="task-title"
+            className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300"
+          >
             Title <span className="text-rose-500">*</span>
           </label>
           <input
@@ -113,15 +125,21 @@ export function TaskFormModal({ open, onClose, onSubmit, initialTask, timezone }
             type="text"
             value={form.title}
             onChange={(e) => updateField('title', e.target.value)}
+            aria-invalid={Boolean(fieldErrors.title)}
             placeholder="e.g. Complete Python assignment"
             maxLength={150}
-            className="block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            className={inputClass(Boolean(fieldErrors.title))}
           />
-          {fieldErrors.title && <p className="mt-1 text-xs text-rose-600">{fieldErrors.title}</p>}
+          {fieldErrors.title && (
+            <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{fieldErrors.title}</p>
+          )}
         </div>
 
         <div>
-          <label htmlFor="task-description" className="mb-1 block text-xs font-medium text-zinc-700">
+          <label
+            htmlFor="task-description"
+            className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300"
+          >
             Description
           </label>
           <textarea
@@ -131,23 +149,28 @@ export function TaskFormModal({ open, onClose, onSubmit, initialTask, timezone }
             onChange={(e) => updateField('description', e.target.value)}
             placeholder="Optional notes, requirements, or links..."
             maxLength={2000}
-            className="block w-full resize-y rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            className="block w-full resize-y rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-[#0d1526] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-indigo-400 dark:focus:ring-indigo-400/20"
           />
           {fieldErrors.description && (
-            <p className="mt-1 text-xs text-rose-600">{fieldErrors.description}</p>
+            <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">
+              {fieldErrors.description}
+            </p>
           )}
         </div>
 
         <div className="grid gap-3 sm:grid-cols-3">
           <div>
-            <label htmlFor="task-status" className="mb-1 block text-xs font-medium text-zinc-700">
+            <label
+              htmlFor="task-status"
+              className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300"
+            >
               Status
             </label>
             <select
               id="task-status"
               value={form.status}
               onChange={(e) => updateField('status', e.target.value)}
-              className="block w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-2 text-sm text-zinc-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              className={`${inputClass(false)} px-2.5`}
             >
               <option value="pending">Pending</option>
               <option value="in_progress">In Progress</option>
@@ -156,14 +179,17 @@ export function TaskFormModal({ open, onClose, onSubmit, initialTask, timezone }
           </div>
 
           <div>
-            <label htmlFor="task-priority" className="mb-1 block text-xs font-medium text-zinc-700">
+            <label
+              htmlFor="task-priority"
+              className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300"
+            >
               Priority
             </label>
             <select
               id="task-priority"
               value={form.priority}
               onChange={(e) => updateField('priority', e.target.value)}
-              className="block w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-2 text-sm text-zinc-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              className={`${inputClass(false)} px-2.5`}
             >
               <option value="low">Low</option>
               <option value="medium">Medium</option>
@@ -173,7 +199,10 @@ export function TaskFormModal({ open, onClose, onSubmit, initialTask, timezone }
           </div>
 
           <div>
-            <label htmlFor="task-category" className="mb-1 block text-xs font-medium text-zinc-700">
+            <label
+              htmlFor="task-category"
+              className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300"
+            >
               Category
             </label>
             <input
@@ -183,14 +212,17 @@ export function TaskFormModal({ open, onClose, onSubmit, initialTask, timezone }
               onChange={(e) => updateField('category', e.target.value)}
               placeholder="e.g. Work, Study"
               maxLength={60}
-              className="block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              className={inputClass(false)}
             />
           </div>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <label htmlFor="task-due-date" className="mb-1 block text-xs font-medium text-zinc-700">
+            <label
+              htmlFor="task-due-date"
+              className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300"
+            >
               Due Date
             </label>
             <input
@@ -198,15 +230,18 @@ export function TaskFormModal({ open, onClose, onSubmit, initialTask, timezone }
               type="date"
               value={form.dueDate}
               onChange={(e) => updateField('dueDate', e.target.value)}
-              className="block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              className={inputClass(Boolean(fieldErrors.dueDate))}
             />
             {fieldErrors.dueDate && (
-              <p className="mt-1 text-xs text-rose-600">{fieldErrors.dueDate}</p>
+              <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{fieldErrors.dueDate}</p>
             )}
           </div>
 
           <div>
-            <label htmlFor="task-due-time" className="mb-1 block text-xs font-medium text-zinc-700">
+            <label
+              htmlFor="task-due-time"
+              className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300"
+            >
               Due Time
             </label>
             <input
@@ -214,27 +249,27 @@ export function TaskFormModal({ open, onClose, onSubmit, initialTask, timezone }
               type="time"
               value={form.dueTime}
               onChange={(e) => updateField('dueTime', e.target.value)}
-              className="block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              className={inputClass(Boolean(fieldErrors.dueTime))}
             />
             {fieldErrors.dueTime && (
-              <p className="mt-1 text-xs text-rose-600">{fieldErrors.dueTime}</p>
+              <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{fieldErrors.dueTime}</p>
             )}
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2 border-t border-zinc-100 pt-4">
+        <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
           <button
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className="rounded-lg border border-zinc-200 bg-white px-3.5 py-2 text-xs font-medium text-zinc-700 transition hover:bg-zinc-50 disabled:opacity-50"
+            className="h-9 rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-medium text-white shadow-xs transition hover:bg-indigo-700 disabled:opacity-60"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-indigo-600 px-4 text-xs font-medium text-white shadow-xs transition hover:bg-indigo-700 disabled:opacity-60 dark:bg-indigo-500 dark:hover:bg-indigo-400"
           >
             {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             {isEditing ? 'Save changes' : 'Create task'}

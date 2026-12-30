@@ -5,19 +5,22 @@ const ToastContext = createContext(null);
 
 const TONE_STYLES = {
   success: {
-    container: 'border-emerald-200 bg-white text-zinc-900',
+    container:
+      'border-emerald-200 bg-white text-slate-900 dark:border-emerald-500/30 dark:bg-[#111a2e] dark:text-slate-100',
     icon: CheckCircle2,
-    iconColor: 'text-emerald-600',
+    iconColor: 'text-emerald-600 dark:text-emerald-400',
   },
   error: {
-    container: 'border-rose-200 bg-white text-zinc-900',
+    container:
+      'border-rose-200 bg-white text-slate-900 dark:border-rose-500/30 dark:bg-[#111a2e] dark:text-slate-100',
     icon: AlertCircle,
-    iconColor: 'text-rose-600',
+    iconColor: 'text-rose-600 dark:text-rose-400',
   },
   info: {
-    container: 'border-zinc-200 bg-white text-zinc-900',
+    container:
+      'border-slate-200 bg-white text-slate-900 dark:border-slate-700 dark:bg-[#111a2e] dark:text-slate-100',
     icon: Info,
-    iconColor: 'text-indigo-600',
+    iconColor: 'text-indigo-600 dark:text-indigo-400',
   },
 };
 
@@ -75,7 +78,7 @@ export function ToastProvider({ children }) {
                 type="button"
                 onClick={() => dismiss(item.id)}
                 aria-label="Dismiss notification"
-                className="rounded p-0.5 text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-600"
+                className="rounded p-0.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-slate-200"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
